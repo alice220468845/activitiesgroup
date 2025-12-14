@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>懷舊時光機 - 卓佳蓉 Alice Cho</title>
+    <!-- 引入 React 和 ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <!-- 引入 Babel 用於解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body {
+            /* 指定微軟正黑體 */
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: #fcf9f2; /* 溫潤的米白底色 */
+            background-image: 
+                linear-gradient(45deg, #f0e6d2 25%, transparent 25%, transparent 75%, #f0e6d2 75%, #f0e6d2),
+                linear-gradient(45deg, #f0e6d2 25%, transparent 25%, transparent 75%, #f0e6d2 75%, #f0e6d2);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+        
+        /* 標題立體字效 */
+        .text-retro-shadow {
+            text-shadow: 3px 3px 0px #b45309, 6px 6px 0px rgba(0,0,0,0.1);
+        }
+
+        /* 16宮格容器的木質/邊框質感 */
+        .retro-board-container {
+            background-color: #7f1d1d; /* 深紅底 */
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23991b1b' fill-opacity='0.4' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E");
+            box-shadow: 
+                0 0 0 8px #92400e, /* 內層深金框 */
+                0 0 0 12px #fcd34d, /* 外層亮金框 */
+                0 20px 50px rgba(0,0,0,0.5); /* 底部深陰影 */
+        }
+
+        /* 戳戳樂紙張質感 */
+        .paper-texture {
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+        }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Icon 組件
+    const Icons = {
+        Smile: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>,
+        Coffee: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>,
+        Star: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
+        Sparkles: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 5H5"/><path d="M19 19v-4"/><path d="M15 17h4"/><path d="M15 5h4"/><path d="M19 3v4"/><path d="M9 19H5"/><path d="M5 17v4"/></svg>,
+        Tv: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="15" x="2" y="7" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>,
+        Music: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>,
+        Heart: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>,
+        Bike: () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>,
+        Volume2: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>,
+        PartyPopper: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3v0a2.9 2.9 0 0 0 1.96 3L22 9.5"/><path d="m11 13-2.35-.7a2.9 2.9 0 0 0-3.5 1.58v0a2.9 2.9 0 0 0 1.58 3.5L9 18"/><path d="M12.97 19.77 7 13.8"/><path d="m15.2 6.8-.75 2.24a2.9 2.9 0 0 0 3 3.92v0a2.9 2.9 0 0 0 3.92-3L22 9.2"/></svg>,
+        Frown: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>,
+    };
+
+    // 題目資料庫
+    const questions = [
+        { id: 1, category: "生活", title: "家電吉祥物", question: "以前哪一家公司的吉祥物，是一個抱著橄欖球的寶寶？", answer: "大同寶寶 (大同電鍋)", action: "家裡還有留著大同寶寶的人，請舉手！", icon: <Icons.Smile /> },
+        { id: 2, category: "飲料", title: "金髮美女果汁", question: "印有「金髮泳裝美女」圖案的退火飲料是什麼？", answer: "津津蘆筍汁", action: "請做出一個喝飲料很享受的表情！", icon: <Icons.Coffee /> },
+        { id: 3, category: "調味", title: "高級禮品", question: "早期過年送禮，送什麼紅色的調味料最有面子？", answer: "味精 (味全/味王)", action: "請大家給答對的人一個大拇指！", icon: <Icons.Star /> },
+        { id: 4, category: "零食", title: "爆米香", question: "聽到爆米香老闆喊「欲磅啊」的時候，要做什麼？", answer: "摀住耳朵", action: "全體一起做「摀耳朵」的動作！", icon: <Icons.Sparkles /> },
+        { id: 5, category: "電視", title: "布袋戲", question: "讓全台灣「工農士商」都暫停工作的布袋戲主角是誰？", answer: "雲州大儒俠 史艷文", action: "哼一段布袋戲出場的配樂 (登登登~)", icon: <Icons.Tv /> },
+        { id: 6, category: "電影", title: "電影儀式", question: "以前看電影前，全體觀眾都要起立做什麼？", answer: "唱國歌 (看國歌影片)", action: "請立正敬禮，說一聲「中華民國萬歲」！", icon: <Icons.Star /> },
+        { id: 7, category: "歌星", title: "軍中情人", question: "唱《甜蜜蜜》的永遠軍中情人是誰？", answer: "鄧麗君", action: "大家一起唱一句：「甜蜜蜜～你笑得甜蜜蜜～」", icon: <Icons.Music /> },
+        { id: 8, category: "運動", title: "少棒熱潮", question: "以前為了看威廉波特少棒賽，都要幾點起床？", answer: "半夜", action: "跟左邊的人擊掌，喊一聲「紅葉隊加油」！", icon: <Icons.Heart /> },
+        { id: 9, category: "學校", title: "尷尬檢查", question: "小學時用一張貼紙貼屁股，是要檢查什麼蟲？", answer: "蟯蟲", action: "覺得那個檢查很尷尬的人，請揮揮手！", icon: <Icons.Smile /> },
+        { id: 10, category: "口號", title: "家庭計畫", question: "口號接力：「一個孩子不嫌少，兩個孩子...」？", answer: "恰恰好", action: "家裡有兩個孩子以上的人，請點點頭！", icon: <Icons.Heart /> },
+        { id: 11, category: "獎券", title: "發財夢", question: "以前每個月開獎三次，大家最愛買的彩券叫什麼？", answer: "愛國獎券", action: "做出一個「中大獎」很開心的動作！", icon: <Icons.Star /> },
+        { id: 12, category: "儀容", title: "髮禁", question: "以前國中女生頭髮不能超過哪裡？", answer: "耳垂 (耳下一公分)", action: "摸摸自己的耳朵！", icon: <Icons.Smile /> },
+        { id: 13, category: "交通", title: "火車絕技", question: "火車服務員單手拿茶壺，另一手可以做什麼？", answer: "翻開茶杯蓋倒水", action: "模仿一次單手倒茶的帥氣動作！", icon: <Icons.Coffee /> },
+        { id: 14, category: "公車", title: "隨車人員", question: "以前公車上負責剪票、吹哨子的小姐叫什麼？", answer: "車掌小姐", action: "模仿吹哨子的聲音「逼～逼～」", icon: <Icons.Bike /> },
+        { id: 15, category: "電話", title: "撥號方式", question: "以前的黑色電話，撥號時要用手指做什麼動作？", answer: "轉轉盤 (轉到底放開)", action: "用手在空中畫圈圈，假裝在撥電話！", icon: <Icons.Tv /> },
+        { id: 16, category: "生活", title: "颱風天", question: "以前颱風天停電，家裡一定會點什麼？", answer: "蠟燭", action: "大家一起做一個「吹蠟燭」的動作！", icon: <Icons.Sparkles /> }
+    ];
+
+    // --- Web Audio API 合成音效 helper (保持不變，穩定可靠) ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioContext();
+
+    function createNoiseBuffer() {
+        if (!audioCtx) return null;
+        const bufferSize = audioCtx.sampleRate * 2;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+    }
+    const noiseBuffer = createNoiseBuffer();
+
+    function synthApplause() {
+        if (!audioCtx || audioCtx.state === 'closed') return false;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const t = audioCtx.currentTime;
+        for (let i = 0; i < 15; i++) {
+            const start = t + Math.random() * 0.5;
+            const source = audioCtx.createBufferSource();
+            source.buffer = noiseBuffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.value = 800 + Math.random() * 500;
+            filter.Q.value = 1;
+            const gain = audioCtx.createGain();
+            const duration = 0.1 + Math.random() * 0.1;
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(0.8, start + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
+            source.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            source.start(start);
+            source.stop(start + duration + 0.1);
+        }
+        return true;
+    }
+
+    function synthFail() {
+        if (!audioCtx || audioCtx.state === 'closed') return false;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, t);
+        osc.frequency.linearRampToValueAtTime(50, t + 0.8);
+        gain.gain.setValueAtTime(0.3, t);
+        gain.gain.linearRampToValueAtTime(0, t + 0.8);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.8);
+        return true;
+    }
+
+    // --- App 組件 ---
+
+    function App() {
+        const [openedCards, setOpenedCards] = useState([]);
+        const [activeCard, setActiveCard] = useState(null);
+        const [showAnswer, setShowAnswer] = useState(false);
+
+        const speakText = (text) => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'zh-TW';
+                utterance.rate = 0.85; 
+                utterance.pitch = 1;
+                window.speechSynthesis.speak(utterance);
+            }
+        };
+
+        const playCheerSound = () => {
+            window.speechSynthesis.cancel();
+            try {
+                const success = synthApplause();
+                if (!success) throw new Error("AudioContext not ready");
+            } catch (e) {
+                console.error("合成音效失敗，使用語音:", e);
+                speakText("答對了！太厲害了！");
+            }
+        };
+
+        const playFailSound = () => {
+            window.speechSynthesis.cancel();
+            try {
+                const success = synthFail();
+                if (!success) throw new Error("AudioContext not ready");
+            } catch (e) {
+                console.error("合成音效失敗，使用語音:", e);
+                speakText("哎呀，答錯了，沒關係再接再厲！");
+            }
+        };
+
+        useEffect(() => {
+            let timer;
+            if (activeCard && !showAnswer) {
+                timer = setTimeout(() => {
+                    speakText(activeCard.question);
+                }, 2000);
+            }
+            return () => {
+                if (timer) clearTimeout(timer);
+                window.speechSynthesis.cancel();
+            };
+        }, [activeCard, showAnswer]);
+
+        const handleCardClick = (card) => {
+            setActiveCard(card);
+            setShowAnswer(false);
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        };
+
+        const handleClose = () => {
+            window.speechSynthesis.cancel();
+            if (activeCard && !openedCards.includes(activeCard.id)) {
+                setOpenedCards([...openedCards, activeCard.id]);
+            }
+            setActiveCard(null);
+            setShowAnswer(false);
+        };
+
+        return (
+            <div className="min-h-screen p-6 flex flex-col items-center">
+                
+                {/* ========================================
+                   HEADER 標題區
+                   - 優美質感設計，文字立體感
+                   - 去除方框，改用開放式裝飾
+                   ======================================== 
+                */}
+                <header className="text-center mb-8 pt-4 w-full max-w-5xl">
+                    <div className="relative mb-2 flex items-center justify-center gap-4">
+                        <Icons.Sparkles className="text-yellow-500 w-10 h-10 opacity-70 animate-pulse" />
+                        <h1 className="text-7xl font-black text-red-800 tracking-widest text-retro-shadow leading-tight">
+                            懷舊時光機
+                        </h1>
+                        <Icons.Sparkles className="text-yellow-500 w-10 h-10 opacity-70 animate-pulse" />
+                    </div>
+                    
+                    <div className="flex items-center justify-center gap-4 text-yellow-700/80 mb-6">
+                        <span className="h-px w-16 bg-yellow-600/50"></span>
+                        <p className="text-2xl font-bold tracking-[0.3em] font-serif">
+                            16宮格記憶寶盒
+                        </p>
+                        <span className="h-px w-16 bg-yellow-600/50"></span>
+                    </div>
+                </header>
+
+                {/* ========================================
+                   16宮格遊戲區
+                   - 放大尺寸 (max-w-5xl)
+                   - 邊框精緻化 (古典金框)
+                   - 按鈕放大，數字放大
+                   ======================================== 
+                */}
+                <div className="w-full max-w-5xl mx-auto p-6 rounded-3xl retro-board-container relative">
+                    {/* 裝飾性角落螺絲/鉚釘感 */}
+                    <div className="absolute top-4 left-4 w-4 h-4 rounded-full bg-yellow-500 shadow-inner border border-yellow-700"></div>
+                    <div className="absolute top-4 right-4 w-4 h-4 rounded-full bg-yellow-500 shadow-inner border border-yellow-700"></div>
+                    <div className="absolute bottom-4 left-4 w-4 h-4 rounded-full bg-yellow-500 shadow-inner border border-yellow-700"></div>
+                    <div className="absolute bottom-4 right-4 w-4 h-4 rounded-full bg-yellow-500 shadow-inner border border-yellow-700"></div>
+
+                    <div className="grid grid-cols-4 gap-4 sm:gap-6">
+                        {questions.map((card) => {
+                            const isOpened = openedCards.includes(card.id);
+                            
+                            return (
+                                <button
+                                    key={card.id}
+                                    onClick={() => handleCardClick(card)}
+                                    className={`
+                                        aspect-square rounded-xl shadow-lg flex flex-col items-center justify-center transition-all duration-300 transform hover:scale-[1.02] active:scale-95 relative overflow-hidden group border-4
+                                        ${isOpened 
+                                            ? 'bg-orange-100 border-orange-300' 
+                                            : 'bg-red-600 border-red-400 paper-texture'}
+                                    `}
+                                >
+                                    {isOpened ? (
+                                        <div className="text-gray-800 p-2 text-center opacity-90 flex flex-col items-center justify-center h-full">
+                                            <div className="text-orange-700 mb-2 scale-125">{card.icon}</div>
+                                            <div className="text-xl font-bold leading-tight">{card.title}</div>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {/* 未開啟：經典戳戳樂紅色紙張質感 */}
+                                            <div className="absolute inset-0 bg-red-600 opacity-90"></div>
+                                            {/* 虛線圓圈 */}
+                                            <div className="relative z-10 border-4 border-dashed border-yellow-200/60 rounded-full w-24 h-24 sm:w-32 sm:h-32 flex items-center justify-center mb-2 bg-red-700/30">
+                                                <span className="text-6xl sm:text-7xl font-black text-yellow-100 drop-shadow-md font-mono">{card.id}</span>
+                                            </div>
+                                            <div className="relative z-10 text-yellow-100 text-lg font-bold tracking-widest mt-1 group-hover:text-white transition-colors">點我戳破</div>
+                                        </>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* ========================================
+                   設計者資訊 & 說明區
+                   - 移至下方
+                   - 優美有質感的排版
+                   ======================================== 
+                */}
+                <footer className="mt-10 mb-12 text-center w-full max-w-3xl">
+                    
+                    {/* 設計者名牌 - 卡片式設計 */}
+                    <div className="bg-white/60 backdrop-blur-sm border border-yellow-600/20 rounded-2xl p-6 shadow-xl mb-8 relative overflow-hidden group hover:bg-white/80 transition-all">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-yellow-500 to-transparent opacity-50"></div>
+                        
+                        <div className="space-y-3 relative z-10">
+                            <div className="flex items-center justify-center gap-3 text-2xl font-bold text-gray-800">
+                                <span className="text-yellow-600">✦</span>
+                                設計者：卓佳蓉 Alice Cho 愛妮老師
+                                <span className="text-yellow-600">✦</span>
+                            </div>
+                            
+                            <div className="inline-block relative">
+                                <div className="absolute inset-0 bg-yellow-200 blur-lg opacity-30 rounded-full"></div>
+                                <div className="relative text-xl font-bold text-amber-800 flex items-center justify-center gap-2 py-1 px-4 border border-yellow-500/30 rounded-full bg-yellow-50/50">
+                                    <span className="text-2xl">👑</span>
+                                    國立中正大學高齡者教育研究所第一名
+                                    <span className="text-2xl">👑</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* 操作說明 */}
+                    <div className="text-gray-500 font-medium text-lg">
+                        <p className="tracking-wide flex items-center justify-center gap-2">
+                            <span>💡</span> 點選號碼 <span className="text-gray-300">|</span> 
+                            <span>🔊</span> 自動唸題 <span className="text-gray-300">|</span> 
+                            <span>🎵</span> 歡樂音效
+                        </p>
+                    </div>
+                </footer>
+
+                {/* 彈出視窗 (保持不變) */}
+                {activeCard && (
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-in fade-in duration-300">
+                        <div className="bg-[#fffcf5] w-full max-w-xl rounded-2xl overflow-hidden shadow-2xl transform scale-100 border-4 border-yellow-600">
+                            {/* 卡片頭部 */}
+                            <div className="bg-red-900 p-5 flex justify-between items-center border-b-4 border-yellow-600 relative overflow-hidden">
+                                <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/shattered-island.png')]"></div>
+                                <span className="text-yellow-100 font-bold text-2xl flex items-center gap-3 relative z-10">
+                                    <span className="bg-yellow-600 p-1 rounded-lg text-white">{activeCard.icon}</span>
+                                    {activeCard.id}. {activeCard.category}篇
+                                </span>
+                                <button 
+                                    onClick={handleClose}
+                                    className="relative z-10 bg-red-800 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-bold transition-colors border border-yellow-500/30"
+                                >
+                                    關閉 X
+                                </button>
+                            </div>
+
+                            {/* 卡片內容 */}
+                            <div className="p-10 text-center min-h-[450px] flex flex-col justify-center relative">
+                                <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-5 pointer-events-none">
+                                     <Icons.Sparkles style={{ width: 300, height: 300 }} />
+                                </div>
+
+                                {!showAnswer ? (
+                                    <div className="animate-in slide-in-from-bottom-4 duration-500 flex flex-col items-center relative z-10">
+                                        <h3 className="text-4xl font-bold text-gray-800 mb-8 leading-relaxed">
+                                            {activeCard.question}
+                                        </h3>
+                                        
+                                        <button 
+                                            onClick={() => speakText(activeCard.question)}
+                                            className="flex items-center gap-2 bg-orange-100 hover:bg-orange-200 text-orange-900 px-6 py-3 rounded-full mb-10 transition-colors border-2 border-orange-300 font-bold shadow-sm"
+                                        >
+                                            <Icons.Volume2 className="w-5 h-5" />
+                                            (2秒後自動播放) 再聽一次
+                                        </button>
+
+                                        <button 
+                                            onClick={() => setShowAnswer(true)}
+                                            className="bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-500 hover:to-blue-700 text-white text-2xl font-bold py-4 px-16 rounded-full shadow-xl transform transition hover:scale-105 border-2 border-blue-400"
+                                        >
+                                            看答案
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="animate-in zoom-in duration-300 relative z-10">
+                                        <div className="mb-3 text-gray-500 font-bold tracking-widest text-lg">答案是</div>
+                                        <h2 className="text-5xl font-black text-red-700 mb-8 drop-shadow-sm">
+                                            {activeCard.answer}
+                                        </h2>
+                                        
+                                        <div className="flex gap-4 w-full mb-8">
+                                            <button 
+                                                onClick={playCheerSound}
+                                                className="flex-1 bg-gradient-to-b from-green-500 to-green-700 hover:from-green-400 hover:to-green-600 text-white font-bold py-4 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transform active:scale-95 transition-all border-b-4 border-green-800"
+                                            >
+                                                <Icons.PartyPopper className="w-6 h-6 animate-bounce" />
+                                                答對了！(鼓掌聲)
+                                            </button>
+                                            
+                                            <button 
+                                                onClick={playFailSound}
+                                                className="flex-1 bg-gradient-to-b from-gray-500 to-gray-700 hover:from-gray-400 hover:to-gray-600 text-white font-bold py-4 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transform active:scale-95 transition-all border-b-4 border-gray-800"
+                                            >
+                                                <Icons.Frown className="w-6 h-6" />
+                                                答錯了...
+                                            </button>
+                                        </div>
+
+                                        <div className="bg-yellow-50 border-2 border-yellow-200 p-6 rounded-xl mb-6 shadow-inner relative overflow-hidden">
+                                            <div className="absolute top-0 left-0 w-full h-1 bg-yellow-400"></div>
+                                            <div className="text-yellow-800 font-bold mb-3 flex items-center justify-center gap-2 text-lg">
+                                                <Icons.Star className="w-5 h-5 fill-yellow-500 text-yellow-600" />
+                                                互動挑戰
+                                                <Icons.Star className="w-5 h-5 fill-yellow-500 text-yellow-600" />
+                                            </div>
+                                            <p className="text-2xl text-gray-800 font-bold">
+                                                {activeCard.action}
+                                            </p>
+                                        </div>
+
+                                        <button 
+                                            onClick={handleClose}
+                                            className="text-gray-500 hover:text-gray-800 underline text-lg font-medium"
+                                        >
+                                            回到選單
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+
+</body>
+</html>
